@@ -1894,6 +1894,42 @@ td:nth-child(9) {
   cursor: pointer;
 }
 
+.price-visibility-toggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand-ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.price-visibility-toggle svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+}
+
+.price-visibility-toggle:hover,
+.price-visibility-toggle[aria-pressed="true"] {
+  border-color: var(--brand-magenta);
+  background: var(--brand-magenta-soft);
+  color: var(--brand-magenta-dark);
+}
+
+.price-visibility-toggle:focus-visible {
+  outline: 3px solid rgba(230, 0, 93, 0.25);
+  outline-offset: 3px;
+}
+
 .signout-button svg,
 .auth-card > .primary-button svg,
 .verification-actions .text-button svg {

@@ -27,6 +27,7 @@ import { BsPersonFillAdd } from "react-icons/bs";
 import { TbPasswordUser } from "react-icons/tb";
 import { FaArrowDown, FaArrowUp, FaFileExcel, FaSignOutAlt } from "react-icons/fa";
 import { FaBook, FaCreditCard } from "react-icons/fa6";
+import { GoEye, GoEyeClosed } from "react-icons/go";
 import { HiOutlineViewGrid } from "react-icons/hi";
 import { FiSearch, FiSettings } from "react-icons/fi";
 import { IoCheckmarkDoneCircleOutline } from "react-icons/io5";
@@ -743,6 +744,7 @@ function PasswordLinkPanel({ user }) {
 
 function Dashboard({ user, onSignOut, onAccessExpired }) {
   const [activeTab, setActiveTab] = useState("overview");
+  const [showPrices, setShowPrices] = useState(false);
   const [records, setRecords] = useState([]);
   const [exportingTuition, setExportingTuition] = useState(false);
   const [tuitionExportError, setTuitionExportError] = useState("");
@@ -1053,6 +1055,16 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
           <span className="user-email">{user.email}</span>
           {accessExpiresAt && <span className="access-countdown" title="Account access ends when this approved access code expires. Submit another access request to renew access.">{formatAccessCountdown(accessExpiresAt, clock)}</span>}
           {accessError && <span className="access-countdown-error" role="alert">{accessError}</span>}
+          <button
+            className="price-visibility-toggle"
+            type="button"
+            aria-label={showPrices ? "Hide prices" : "Show prices"}
+            aria-pressed={showPrices}
+            onClick={() => setShowPrices((visible) => !visible)}
+          >
+            {showPrices ? <GoEye aria-hidden="true" /> : <GoEyeClosed aria-hidden="true" />}
+            <span>{showPrices ? "Hide prices" : "Show prices"}</span>
+          </button>
           <a className="make-payment-button" href="https://peacefieldpayments.com.ng" target="_blank" rel="noopener noreferrer">Make payment</a>
           <button className="signout-button" type="button" onClick={onSignOut}><FaSignOutAlt aria-hidden="true" />Sign out</button>
         </div>
@@ -1086,7 +1098,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
         </div>
         <section className="results-summary" aria-label="Summary of matching payment records" aria-live="polite">
           <div><span className="summary-label">Matching payments</span><strong>{new Intl.NumberFormat().format(visibleRecords.length)}</strong></div>
-          {isAdmin && <div><span className="summary-label">Total amount</span><strong>{formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0))}</strong></div>}
+          {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : "••••"}</strong></div>}
         </section>
         <div className="dashboard-overview-grid">
           <button className="dashboard-overview-card" type="button" onClick={() => setActiveTab("tuition")}>
@@ -1144,17 +1156,17 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
 
       <section className="results-summary" aria-label="Summary of matching payment records" aria-live="polite">
         <div><span className="summary-label">Matching payments</span><strong>{new Intl.NumberFormat().format(visibleRecords.length)}</strong></div>
-        {isAdmin && <div><span className="summary-label">Total amount</span><strong>{formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0))}</strong></div>}
+        {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : "••••"}</strong></div>}
       </section>
 
       {isAdmin && <section className="category-totals" aria-label="Payment totals by category" aria-live="polite">
         <h2>Payment totals by category</h2>
         <div className="category-total-grid">
-          <SummaryCard label="All matching" value={categoryTotals.all} />
-          <SummaryCard label="Tuition payments" value={categoryTotals.tuition} />
-          <SummaryCard label="Lesson payments" value={categoryTotals.lesson} />
-          <SummaryCard label="Social payments" value={categoryTotals.social} />
-          <SummaryCard label="Outstanding balance" value={categoryTotals.outstanding} detail={`${categoryTotals.outstandingCount} payments`} />
+          <SummaryCard label="All matching" value={categoryTotals.all} showPrices={showPrices} />
+          <SummaryCard label="Tuition payments" value={categoryTotals.tuition} showPrices={showPrices} />
+          <SummaryCard label="Lesson payments" value={categoryTotals.lesson} showPrices={showPrices} />
+          <SummaryCard label="Social payments" value={categoryTotals.social} showPrices={showPrices} />
+          <SummaryCard label="Outstanding balance" value={categoryTotals.outstanding} detail={`${categoryTotals.outstandingCount} payments`} showPrices={showPrices} />
         </div>
         <p>Fee totals use the supplied class fee schedule and only count fees listed in the item summary. Day Care uses the Reception rate. Outstanding balances are shown separately.</p>
       </section>}
@@ -1172,9 +1184,12 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
                       record={record}
                       status={tuitionStatuses.get(tuitionStudentKey(record, categoryClassKey))}
                       isLoading={loading}
+                      showPrices={showPrices}
                     />
                   </div>
-                  : displayValue(record[field])}
+                  : field === "total" && !showPrices
+                    ? "••••"
+                    : displayValue(record[field])}
             </td>)}
           </tr>) : <tr><td colSpan={columns.length} className="empty-state">{error || (loading ? "Loading payment records…" : records.length ? "No records match your search or filters." : "No payment records found.")}</td></tr>}</tbody>
         </table></div>
@@ -1212,10 +1227,10 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
         {isAdmin && <section className="category-totals" aria-label="Payment totals by category" aria-live="polite">
           <h2>Payment totals by category</h2>
           <div className="category-total-grid">
-            <SummaryCard label="Tuition payments" value={categoryTotals.tuition} />
-            <SummaryCard label="Lesson payments" value={categoryTotals.lesson} />
-            <SummaryCard label="Social payments" value={categoryTotals.social} />
-            <SummaryCard label="Outstanding balance" value={categoryTotals.outstanding} detail={`${categoryTotals.outstandingCount} payments`} />
+            <SummaryCard label="Tuition payments" value={categoryTotals.tuition} showPrices={showPrices} />
+            <SummaryCard label="Lesson payments" value={categoryTotals.lesson} showPrices={showPrices} />
+            <SummaryCard label="Social payments" value={categoryTotals.social} showPrices={showPrices} />
+            <SummaryCard label="Outstanding balance" value={categoryTotals.outstanding} detail={`${categoryTotals.outstandingCount} payments`} showPrices={showPrices} />
           </div>
           <p>Fee totals use the supplied class fee schedule and only count fees listed in the item summary. Day Care uses the Reception rate. Outstanding balances are shown separately.</p>
         </section>}
@@ -1236,11 +1251,11 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
   );
 }
 
-function SummaryCard({ label, value, detail }) {
-  return <div className="category-total"><span className="summary-label">{label}</span><strong>{formatAmount(value)}</strong>{detail && <span className="summary-label">{detail}</span>}</div>;
+function SummaryCard({ label, value, detail, showPrices }) {
+  return <div className="category-total"><span className="summary-label">{label}</span><strong>{showPrices ? formatAmount(value) : "••••"}</strong>{detail && <span className="summary-label">{detail}</span>}</div>;
 }
 
-function TuitionStatusBadge({ record, status, isLoading }) {
+function TuitionStatusBadge({ record, status, isLoading, showPrices }) {
   const state = isLoading ? "loading" : status?.state || "unavailable";
   const labels = {
     complete: "Tuition complete",
@@ -1250,10 +1265,12 @@ function TuitionStatusBadge({ record, status, isLoading }) {
     loading: "Checking status…",
   };
   const detail = status?.rate
-    ? `${formatAmount(status.paid)} / ${formatAmount(status.rate)}`
+    ? (showPrices ? `${formatAmount(status.paid)} / ${formatAmount(status.rate)}` : "•••• / ••••")
     : "";
   const title = status?.rate
-    ? `${labels[state]} for ${record.class}: ${detail} naira paid for 2026/27.`
+    ? showPrices
+      ? `${labels[state]} for ${record.class}: ${detail} naira paid for 2026/27.`
+      : `${labels[state]} for ${record.class}; amounts are hidden.`
     : labels[state];
 
   return <span className="tuition-status-cell">
