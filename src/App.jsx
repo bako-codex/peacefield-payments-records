@@ -916,6 +916,11 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
     return counts;
   }, [visibleRecords, tuitionStatuses]);
 
+  const tuitionCompletionPercent = useMemo(() => {
+    const total = tuitionCounts.complete + tuitionCounts.incomplete + tuitionCounts.unavailable;
+    return total ? Math.round((tuitionCounts.complete / total) * 100) : 0;
+  }, [tuitionCounts]);
+
   const categoryTotals = useMemo(() => {
     const totals = { all: 0, tuition: 0, lesson: 0, social: 0, outstanding: 0, outstandingCount: 0 };
     const amount = (record) => {
@@ -1195,7 +1200,21 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
       </section>}
 
       {activeTab === "tuition" && <section className="dashboard-tab-panel" id="dashboard-panel" role="tabpanel" aria-labelledby={`dashboard-tab-${activeTab}`} tabIndex={0}>
-        <div className="dashboard-section-heading"><div><span className="eyebrow">2026/27 SESSION</span><h2>Tuition overview</h2></div><p>Review tuition progress and export a filtered student list.</p></div>
+        <div className="dashboard-section-heading">
+          <div><span className="eyebrow">2026/27 SESSION</span><h2>Tuition overview</h2></div>
+          <div className="tuition-progress-orbit" aria-label={`${tuitionCompletionPercent}% of reviewed students have paid in full`}>
+            <div
+              className="tuition-progress-ring"
+              style={{ "--tuition-progress": `${tuitionCompletionPercent * 3.6}deg` }}
+            >
+              <strong>{loading ? "—" : `${tuitionCompletionPercent}%`}</strong>
+            </div>
+            <div className="tuition-progress-copy">
+              <span>SESSION PULSE</span>
+              <small>{loading ? "Calculating" : `${tuitionCounts.complete} of ${tuitionCounts.complete + tuitionCounts.incomplete + tuitionCounts.unavailable} complete`}</small>
+            </div>
+          </div>
+        </div>
         <section className="tuition-status-panel" aria-label="2026/27 tuition payment status">
           <div className="tuition-status-heading">
             <div><span className="eyebrow">SESSION SUMMARY</span><h2>Tuition status</h2></div>

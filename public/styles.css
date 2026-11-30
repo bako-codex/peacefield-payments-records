@@ -251,6 +251,65 @@ input {
   text-align: right;
 }
 
+.tuition-progress-orbit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px 7px 7px;
+  border: 1px solid var(--brand-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 5px 16px rgba(31, 51, 40, 0.055);
+}
+
+.tuition-progress-ring {
+  --tuition-progress: 0deg;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand-magenta) var(--tuition-progress), #eadfe5 var(--tuition-progress));
+  position: relative;
+}
+
+.tuition-progress-ring::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.tuition-progress-ring strong {
+  position: relative;
+  z-index: 1;
+  color: var(--brand-ink);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuition-progress-copy {
+  display: grid;
+  min-width: 112px;
+  gap: 2px;
+  text-align: left;
+}
+
+.tuition-progress-copy span {
+  color: var(--brand-magenta-dark);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.tuition-progress-copy small {
+  color: var(--brand-muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
 @keyframes dashboard-panel-enter {
   from {
     opacity: 0;
@@ -2324,6 +2383,10 @@ td:nth-child(9) {
     flex-direction: column;
     gap: 3px;
     margin-bottom: 10px;
+  }
+
+  .tuition-progress-orbit {
+    align-self: flex-end;
   }
 
   .dashboard-section-heading > p {
