@@ -959,7 +959,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
         ? { students: studentRoster, examNumbers: Object.fromEntries(rosterExamNumbers) }
         : await apiRequest("/api/tuition/roster", user);
       const examNumbers = new Map(Object.entries(rosterResult.examNumbers || {}));
-      if (rosterResult.students.length !== 153) {
+      if (rosterResult.students.length !== 158) {
         throw new Error("The student roster is incomplete. Please contact an administrator.");
       }
       const studentKeys = new Set([
