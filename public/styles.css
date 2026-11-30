@@ -878,6 +878,43 @@ h1 {
   gap: 12px;
 }
 
+.tuition-filter-callout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: none !important;
+  padding: 7px 10px;
+  border: 1px solid #eadfe5;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  text-align: left !important;
+}
+
+.tuition-filter-callout > span:first-child {
+  color: var(--brand-magenta-dark);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.tuition-filter-callout > span:last-child,
+.tuition-status-note > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+
+.tuition-filter-callout strong,
+.tuition-status-note strong {
+  color: var(--brand-ink);
+  font-size: 0.72rem;
+}
+
+.tuition-filter-callout small,
+.tuition-status-note small {
+  color: var(--brand-muted);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+
 .export-excel-button {
   display: inline-flex;
   flex: 0 0 auto;
@@ -970,6 +1007,30 @@ h1 {
 
 .tuition-status-note {
   margin-top: 12px;
+}
+
+.tuition-status-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid #eadfe5;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.tuition-note-mark {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand-magenta-soft);
+  color: var(--brand-magenta-dark);
+  font-size: 0.68rem;
+  font-weight: 850;
 }
 
 .tuition-status-message {

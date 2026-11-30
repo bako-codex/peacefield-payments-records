@@ -1219,7 +1219,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
           <div className="tuition-status-heading">
             <div><span className="eyebrow">SESSION SUMMARY</span><h2>Tuition status</h2></div>
             <div className="tuition-status-actions">
-              <p>Tuition payments are calculated within the selected dates; active filters limit the students counted.</p>
+              <p className="tuition-filter-callout"><span aria-hidden="true">◷</span><span><strong>Live scope</strong><small>Dates & filters apply</small></span></p>
               <button className="export-excel-button" type="button" onClick={exportTuitionWorkbook} disabled={loading || exportingTuition}>
                 <FaFileExcel aria-hidden="true" />
                 {exportingTuition ? "Preparing workbook…" : "Export Excel"}
@@ -1238,7 +1238,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
             </div>
           )}
           {tuitionExportError && <p className="tuition-export-error" role="alert">{tuitionExportError}</p>}
-          <p className="tuition-status-note">A payment counts toward tuition when its item summary lists “Tuition fee.” Its total is credited up to the class tuition price, so smaller payments count as partial. The payment type label does not determine tuition status.</p>
+          <p className="tuition-status-note"><span className="tuition-note-mark" aria-hidden="true">i</span><span><strong>How status is calculated</strong><small>Only “Tuition fee” payments count, up to the class fee.</small></span></p>
         </section>
         {isAdmin && <section className="category-totals" aria-label="Payment totals by category" aria-live="polite">
           <h2>Payment totals by category</h2>
