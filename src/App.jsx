@@ -25,7 +25,7 @@ import {
 } from "./tuition-export.mjs";
 import { BsPersonFillAdd } from "react-icons/bs";
 import { TbPasswordUser } from "react-icons/tb";
-import { FaArrowDown, FaArrowUp, FaFileExcel, FaSignOutAlt } from "react-icons/fa";
+import { FaArrowDown, FaArrowUp, FaAsterisk, FaFileExcel, FaSignOutAlt } from "react-icons/fa";
 import { FaBook, FaCreditCard } from "react-icons/fa6";
 import { GoEye, GoEyeClosed } from "react-icons/go";
 import { HiOutlineViewGrid } from "react-icons/hi";
@@ -1098,7 +1098,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
         </div>
         <section className="results-summary" aria-label="Summary of matching payment records" aria-live="polite">
           <div><span className="summary-label">Matching payments</span><strong>{new Intl.NumberFormat().format(visibleRecords.length)}</strong></div>
-          {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : "••••"}</strong></div>}
+          {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : <MaskedPrice />}</strong></div>}
         </section>
         <div className="dashboard-overview-grid">
           <button className="dashboard-overview-card" type="button" onClick={() => setActiveTab("tuition")}>
@@ -1156,7 +1156,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
 
       <section className="results-summary" aria-label="Summary of matching payment records" aria-live="polite">
         <div><span className="summary-label">Matching payments</span><strong>{new Intl.NumberFormat().format(visibleRecords.length)}</strong></div>
-        {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : "••••"}</strong></div>}
+        {isAdmin && <div><span className="summary-label">Total amount</span><strong>{showPrices ? formatAmount(visibleRecords.reduce((sum, record) => sum + (Number(record.total) || 0), 0)) : <MaskedPrice />}</strong></div>}
       </section>
 
       {isAdmin && <section className="category-totals" aria-label="Payment totals by category" aria-live="polite">
@@ -1188,7 +1188,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
                     />
                   </div>
                   : field === "total" && !showPrices
-                    ? "••••"
+                    ? <MaskedPrice />
                     : displayValue(record[field])}
             </td>)}
           </tr>) : <tr><td colSpan={columns.length} className="empty-state">{error || (loading ? "Loading payment records…" : records.length ? "No records match your search or filters." : "No payment records found.")}</td></tr>}</tbody>
@@ -1252,7 +1252,15 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
 }
 
 function SummaryCard({ label, value, detail, showPrices }) {
-  return <div className="category-total"><span className="summary-label">{label}</span><strong>{showPrices ? formatAmount(value) : "••••"}</strong>{detail && <span className="summary-label">{detail}</span>}</div>;
+  return <div className="category-total"><span className="summary-label">{label}</span><strong>{showPrices ? formatAmount(value) : <MaskedPrice />}</strong>{detail && <span className="summary-label">{detail}</span>}</div>;
+}
+
+function MaskedPrice() {
+  return (
+    <span className="masked-price" role="img" aria-label="Price hidden">
+      {Array.from({ length: 4 }, (_, index) => <FaAsterisk key={index} aria-hidden="true" />)}
+    </span>
+  );
 }
 
 function TuitionStatusBadge({ record, status, isLoading, showPrices }) {
@@ -1264,18 +1272,19 @@ function TuitionStatusBadge({ record, status, isLoading, showPrices }) {
     unavailable: "Status unavailable",
     loading: "Checking status…",
   };
-  const detail = status?.rate
-    ? (showPrices ? `${formatAmount(status.paid)} / ${formatAmount(status.rate)}` : "•••• / ••••")
-    : "";
   const title = status?.rate
     ? showPrices
-      ? `${labels[state]} for ${record.class}: ${detail} naira paid for 2026/27.`
+      ? `${labels[state]} for ${record.class}: ${formatAmount(status.paid)} / ${formatAmount(status.rate)} naira paid for 2026/27.`
       : `${labels[state]} for ${record.class}; amounts are hidden.`
     : labels[state];
 
   return <span className="tuition-status-cell">
     <span className={`tuition-badge tuition-badge-${state}`} title={title}>{labels[state]}</span>
-    {detail && <small className="tuition-status-detail">₦{detail}</small>}
+    {status?.rate && <small className="tuition-status-detail">
+      {showPrices
+        ? `₦${formatAmount(status.paid)} / ₦${formatAmount(status.rate)}`
+        : <><span aria-hidden="true">₦</span><MaskedPrice /><span aria-hidden="true"> / ₦</span><MaskedPrice /></>}
+    </small>}
   </span>;
 }
 

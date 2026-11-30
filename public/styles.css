@@ -1263,6 +1263,21 @@ td {
   white-space: nowrap;
 }
 
+.masked-price {
+  display: inline-flex;
+  min-width: 2.8em;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16em;
+  vertical-align: middle;
+}
+
+.masked-price svg {
+  width: 0.5em;
+  height: 0.5em;
+  flex: 0 0 auto;
+}
+
 tbody tr:hover {
   background: #fff8fb;
 }
