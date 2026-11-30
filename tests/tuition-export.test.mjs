@@ -110,7 +110,23 @@ test("export sheets group visible student records and separate complete from inc
 });
 
 test("roster export retains previous payment students and includes their saved exam numbers", () => {
-  assert.equal(studentRoster.length, 153);
+  assert.equal(studentRoster.length, 158);
+  assert.deepEqual(
+    studentRoster.filter(({ name }) => [
+      "enendu favour",
+      "obi oscar",
+      "ejifor praise",
+      "madu desmond",
+      "ejike chimobi",
+    ].includes(name.toLocaleLowerCase())).map(({ name, className }) => [name.toLocaleLowerCase(), className]),
+    [
+      ["ejike chimobi", "JSS2"],
+      ["enendu favour", "SS2"],
+      ["obi oscar", "SS2"],
+      ["ejifor praise", "SS2"],
+      ["madu desmond", "SS2"],
+    ],
+  );
   const examNumbers = new Map(studentRoster.map((student, index) => [
     `${student.name.toLocaleLowerCase()}|${student.className.toLocaleLowerCase().replace(/[^a-z0-9]/g, "")}`,
     `000${String(index + 1).padStart(3, "0")}`,
@@ -132,7 +148,7 @@ test("roster export retains previous payment students and includes their saved e
   assert.equal(sheets.paid[0]["Exam number"], "000001");
   assert.equal(sheets.paid[1]["Student name"], "Previous Student");
   assert.equal(sheets.paid[1]["Exam number"], "000999");
-  assert.equal(sheets.notPaid.length, 152);
+  assert.equal(sheets.notPaid.length, 157);
   assert.equal(sheets.notPaid[0]["Student name"], "Elochukwu David");
   assert.equal(sheets.notPaid[0]["Exam number"], "000002");
 });
