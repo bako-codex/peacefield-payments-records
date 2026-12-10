@@ -102,7 +102,9 @@ keeps that class's record order.
 
 Category fee totals use the supplied Tuition/Lesson/Social rate schedule and
 only count fees listed in an item's summary. Day Care uses the Reception
-tuition rate. Outstanding payment balances are shown separately and can be
+tuition rate. Lesson and Social items on outstanding records are included in
+their category totals; outstanding tuition is excluded from those category
+totals, while the outstanding balance remains separately reported and can be
 filtered with the class selector. Aggregate payment totals and category
 breakdowns are shown only to email addresses configured in `ADMIN_EMAILS`;
 non-admin staff can still view individual payment amounts. Student tuition

@@ -37,6 +37,21 @@ export function getCategoryFeeItems(summary) {
   }));
 }
 
+export function getCategoryFeeAmounts(record, classKey, categoryRates) {
+  const amounts = new Map();
+  const outstanding = String(record.paymentType).toLocaleUpperCase() === "OUTSTANDING";
+  for (const fee of getCategoryFeeItems(record.itemsSummary)) {
+    if (outstanding && fee.category === "tuition") continue;
+    const rate = fee.category === "social"
+      ? 8000
+      : categoryRates[fee.category]?.[classKey];
+    if (rate !== undefined) {
+      amounts.set(fee.category, (amounts.get(fee.category) || 0) + rate * fee.quantity);
+    }
+  }
+  return amounts;
+}
+
 export function getTuitionPaymentAmount(record, tuitionRate) {
   if (!Number.isFinite(tuitionRate) || tuitionRate <= 0) return 0;
   const tuitionQuantity = getCategoryFeeItems(record.itemsSummary)

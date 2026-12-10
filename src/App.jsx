@@ -17,7 +17,7 @@ import { auth, isFirebaseConfigured } from "./firebase";
 import {
   createTuitionExportSheets,
   createTuitionWorkbook,
-  getCategoryFeeItems,
+  getCategoryFeeAmounts,
   getTuitionPaymentAmount,
   legacyTuitionStudentKey,
   sortRecordsByClass,
@@ -130,16 +130,7 @@ function isOutstanding(record) {
 }
 
 function recordCategoryAmounts(record) {
-  const amounts = new Map();
-  if (isOutstanding(record)) return amounts;
-  const classKey = categoryClassKey(record.class);
-  for (const fee of getCategoryFeeItems(record.itemsSummary)) {
-    const rate = fee.category === "social" ? 8000 : categoryRates[fee.category][classKey];
-    if (rate !== undefined) {
-      amounts.set(fee.category, (amounts.get(fee.category) || 0) + rate * fee.quantity);
-    }
-  }
-  return amounts;
+  return getCategoryFeeAmounts(record, categoryClassKey(record.class), categoryRates);
 }
 
 function buildTuitionStatuses(records) {

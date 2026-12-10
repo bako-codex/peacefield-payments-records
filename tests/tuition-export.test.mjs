@@ -5,6 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import {
   createTuitionExportSheets,
   createTuitionWorkbook,
+  getCategoryFeeAmounts,
   getTuitionPaymentAmount,
   legacyTuitionStudentKey,
   sortRecordsByClass,
@@ -19,6 +20,21 @@ const classKeyForRecord = (value) => String(value ?? "")
   .replace(/[^a-z0-9]/g, "")
   .replace(/^nursery(?=\d)/, "nur")
   .replace(/^sss/, "ss");
+
+test("outstanding payments count lesson and social fees but not tuition", () => {
+  const amounts = getCategoryFeeAmounts({
+    paymentType: "OUTSTANDING",
+    itemsSummary: "Tuition fee, 2 x Lesson fee, Social fee",
+  }, "jss1", {
+    tuition: { jss1: 36300 },
+    lesson: { jss1: 5000 },
+  });
+
+  assert.deepEqual([...amounts], [
+    ["lesson", 10000],
+    ["social", 8000],
+  ]);
+});
 
 test("class sorting follows the session schedule and puts unknown classes last", () => {
   const records = [
