@@ -84,10 +84,20 @@ export function createLessonSocialExportSheets(records, classKeyForRecord, examN
       students.set(key, student);
     }
   });
-  const toRows = (students) => [...students.values()].map((student) => ({
-    ...student,
-    "Items summary": [...student["Items summary"]].join("; "),
-  }));
+  const toRows = (students) => [...students.values()]
+    .map((student) => ({
+      ...student,
+      "Items summary": [...student["Items summary"]].join("; "),
+    }))
+    .sort((left, right) => {
+      const leftClassKey = classKeyForRecord(left.Class);
+      const rightClassKey = classKeyForRecord(right.Class);
+      const classRank = (classOrder.get(leftClassKey) ?? classGroups.length) -
+        (classOrder.get(rightClassKey) ?? classGroups.length);
+      return classRank ||
+        left.Class.localeCompare(right.Class, undefined, { numeric: true, sensitivity: "base" }) ||
+        left["Student name"].localeCompare(right["Student name"], undefined, { sensitivity: "base" });
+    });
   return {
     lesson: toRows(categories.lesson),
     social: toRows(categories.social),

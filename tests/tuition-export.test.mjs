@@ -41,6 +41,20 @@ test("outstanding payments count lesson and social fees but not tuition", () => 
 test("lesson and social paid exports group students by fee category and skip outstanding records", () => {
   const sheets = createLessonSocialExportSheets([
     {
+      studentName: "Chika Cole",
+      class: "JSS 1",
+      paymentType: "CARD",
+      itemsSummary: "Lesson fee",
+      timestamp: "2026-11-18T10:00:00.000Z",
+    },
+    {
+      studentName: "Bola Bello",
+      class: "Basic 1",
+      paymentType: "CARD",
+      itemsSummary: "Lesson fee",
+      timestamp: "2026-11-19T10:00:00.000Z",
+    },
+    {
       studentName: "Ada Okafor",
       class: "Basic 1",
       parentEmail: "parent@example.com",
@@ -66,7 +80,14 @@ test("lesson and social paid exports group students by fee category and skip out
     ["ada okafor|basic1", "000201"],
   ]));
 
-  assert.equal(sheets.lesson.length, 1);
+  assert.deepEqual(
+    sheets.lesson.map(({ "Student name": name, Class: className }) => [name, className]),
+    [
+      ["Ada Okafor", "Basic 1"],
+      ["Bola Bello", "Basic 1"],
+      ["Chika Cole", "JSS 1"],
+    ],
+  );
   assert.equal(sheets.lesson[0]["Student name"], "Ada Okafor");
   assert.equal(sheets.lesson[0]["Payment records"], 1);
   assert.equal(sheets.lesson[0]["Exam number"], "000201");
