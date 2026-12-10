@@ -89,10 +89,13 @@ key server-side and never put it in a `VITE_` variable.
 
 ## Data/report behavior
 
-The report automatically loads payment records in pages of 50. Firestore reads
-may incur normal charges. The From and To month filters reload records
-immediately when changed; either boundary can be used on its own, and selected
-months are inclusive. Filters and search operate on the loaded data.
+The report automatically loads payment records in pages of 50. Use **Refresh**
+to fetch the latest records immediately; the dashboard also refreshes every two
+minutes while visible and when you return to the tab. The last successful
+refresh time is shown beside the button. Firestore reads may incur normal
+charges. The From and To month filters reload records immediately when changed;
+either boundary can be used on its own, and selected months are inclusive.
+Filters and search operate on the loaded data.
 When **All classes** is selected, payment records are ordered by the 2026/27
 class schedule shown in the tuition-status panel. Selecting a specific class
 keeps that class's record order.

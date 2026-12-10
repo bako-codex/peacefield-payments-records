@@ -29,7 +29,7 @@ import { FaArrowDown, FaArrowUp, FaAsterisk, FaFileExcel, FaSignOutAlt } from "r
 import { FaBook, FaCreditCard } from "react-icons/fa6";
 import { GoEye, GoEyeClosed } from "react-icons/go";
 import { HiOutlineViewGrid } from "react-icons/hi";
-import { FiSearch, FiSettings } from "react-icons/fi";
+import { FiRefreshCw, FiSearch, FiSettings } from "react-icons/fi";
 import { IoCheckmarkDoneCircleOutline } from "react-icons/io5";
 import { RiAccountCircleFill } from "react-icons/ri";
 import { TbHistory } from "react-icons/tb";
@@ -176,6 +176,7 @@ async function apiRequest(path, user, options = {}) {
   const token = await user.getIdToken();
   const response = await fetch(path, {
     ...options,
+    cache: "no-store",
     headers: {
       Accept: "application/json",
       ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -746,6 +747,9 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [showTotals, setShowTotals] = useState(false);
   const [records, setRecords] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
   const [exportingTuition, setExportingTuition] = useState(false);
   const [tuitionExportError, setTuitionExportError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -767,6 +771,8 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
   const [rosterExamNumbers, setRosterExamNumbers] = useState(new Map());
   const [clock, setClock] = useState(Date.now());
   const expiryHandled = useRef(false);
+  const hasLoadedPayments = useRef(false);
+  const lastRefreshStartedAt = useRef(0);
   const onAccessExpiredRef = useRef(onAccessExpired);
   onAccessExpiredRef.current = onAccessExpired;
 
@@ -824,12 +830,37 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
     };
   }, [accessExpiresAt]);
 
+  function requestDataRefresh() {
+    if (Date.now() - lastRefreshStartedAt.current < 10_000) return;
+    lastRefreshStartedAt.current = Date.now();
+    setRefreshKey((key) => key + 1);
+  }
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") requestDataRefresh();
+    }, 120_000);
+    const refreshOnReturn = () => {
+      if (document.visibilityState === "visible") requestDataRefresh();
+    };
+    window.addEventListener("focus", refreshOnReturn);
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshOnReturn);
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
-      setLoading(true);
+      const initialLoad = !hasLoadedPayments.current;
+      lastRefreshStartedAt.current = Date.now();
+      if (initialLoad) setLoading(true);
+      else setRefreshing(true);
       setError("");
-      setStatus("Loading payment records…");
+      setStatus(initialLoad ? "Loading payment records…" : "Refreshing payment records…");
       const loaded = [];
       let cursor = null;
       try {
@@ -846,21 +877,26 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
         } while (cursor);
         if (!cancelled) {
           setRecords(loaded);
+          hasLoadedPayments.current = true;
+          setLastUpdated(new Date());
           setStatus(`${loaded.length} payment records loaded.`);
         }
       } catch (loadError) {
         if (!cancelled) {
           setError(loadError.message);
-          setStatus("Could not load payment records.");
-          setRecords([]);
+          setStatus(initialLoad ? "Could not load payment records." : "Refresh failed; showing previously loaded records.");
+          if (initialLoad) setRecords([]);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     }
     load();
     return () => { cancelled = true; };
-  }, [fromMonth, toMonth, user]);
+  }, [fromMonth, toMonth, user, refreshKey]);
 
   const tuitionStatuses = useMemo(() => buildTuitionStatuses(records), [records]);
 
@@ -1147,6 +1183,17 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4" /></svg>
           <span>Filters</span>{activeFilterCount > 0 && <span className="filter-count">{activeFilterCount}</span>}
         </button>
+        <button
+          className="refresh-records-button"
+          type="button"
+          onClick={requestDataRefresh}
+          disabled={loading || refreshing}
+          title={lastUpdated ? `Last updated ${new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(lastUpdated)}` : "Refresh payment records"}
+        >
+          <FiRefreshCw className={refreshing ? "is-spinning" : ""} aria-hidden="true" />
+          <span>{loading ? "Loading" : refreshing ? "Updating" : "Refresh"}</span>
+        </button>
+        {lastUpdated && <span className="last-updated">Updated {new Intl.DateTimeFormat("en-NG", { hour: "2-digit", minute: "2-digit" }).format(lastUpdated)}</span>}
         <span className="record-count" aria-live="polite">{loading ? `${records.length} loaded` : `${visibleRecords.length} shown · ${records.length} loaded`}</span>
       </div>
       {filterOpen && <form className="advanced-filters" onSubmit={applyFilters}>

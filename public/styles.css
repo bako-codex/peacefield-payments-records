@@ -2263,6 +2263,56 @@ td:nth-child(9) {
   flex: 1 1 260px;
 }
 
+.refresh-records-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 20px;
+  background: #fff;
+  color: var(--brand-ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+}
+
+.refresh-records-button:hover:not(:disabled) {
+  border-color: var(--brand-magenta);
+  background: var(--brand-magenta-soft);
+  color: var(--brand-magenta-dark);
+}
+
+.refresh-records-button:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+
+.refresh-records-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.refresh-records-button .is-spinning {
+  animation: spin 1s linear infinite;
+}
+
+.refresh-records-button:focus-visible {
+  outline: 3px solid rgba(230, 0, 93, 0.25);
+  outline-offset: 2px;
+}
+
+.report-controls .last-updated {
+  align-self: center;
+  color: var(--brand-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
 .report-controls .record-count {
   align-self: center;
 }
