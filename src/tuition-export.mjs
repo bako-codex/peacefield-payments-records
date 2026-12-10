@@ -52,6 +52,48 @@ export function getCategoryFeeAmounts(record, classKey, categoryRates) {
   return amounts;
 }
 
+export function createLessonSocialExportSheets(records, classKeyForRecord, examNumbers = new Map()) {
+  const categories = {
+    lesson: new Map(),
+    social: new Map(),
+  };
+  records.forEach((record) => {
+    if (String(record.paymentType).toLocaleUpperCase() === "OUTSTANDING") return;
+    const key = tuitionStudentKey(record, classKeyForRecord);
+    if (!key) return;
+    const items = getCategoryFeeItems(record.itemsSummary);
+    for (const category of Object.keys(categories)) {
+      if (!items.some((item) => item.category === category)) continue;
+      const students = categories[category];
+      const student = students.get(key) || {
+        "Student name": String(record.studentName ?? "").trim(),
+        Class: String(record.class ?? "").trim(),
+        "Parent email": String(record.parentEmail ?? "").trim(),
+        "Payment records": 0,
+        "Items summary": new Set(),
+        "Latest payment": "",
+        "Exam number": examNumbers.get(key) || "",
+      };
+      student["Payment records"] += 1;
+      if (record.itemsSummary) student["Items summary"].add(String(record.itemsSummary).trim());
+      const paymentDate = String(record.timestamp ?? "").trim();
+      if (paymentDate > student["Latest payment"]) student["Latest payment"] = paymentDate;
+      if (!student["Parent email"] && record.parentEmail) {
+        student["Parent email"] = String(record.parentEmail).trim();
+      }
+      students.set(key, student);
+    }
+  });
+  const toRows = (students) => [...students.values()].map((student) => ({
+    ...student,
+    "Items summary": [...student["Items summary"]].join("; "),
+  }));
+  return {
+    lesson: toRows(categories.lesson),
+    social: toRows(categories.social),
+  };
+}
+
 export function getTuitionPaymentAmount(record, tuitionRate) {
   if (!Number.isFinite(tuitionRate) || tuitionRate <= 0) return 0;
   const tuitionQuantity = getCategoryFeeItems(record.itemsSummary)
@@ -232,7 +274,22 @@ function worksheetXml(rows, headerStyle, sheetColumns) {
 </worksheet>`;
 }
 
-export function createTuitionWorkbook({ paid, notPaid }) {
+function createWorkbook({ sheets, columns }) {
+  const workbookSheets = sheets.map(({ name, rows }, index) => ({
+    name,
+    rows,
+    id: index + 1,
+  }));
+  const sheetContentTypes = workbookSheets.map(({ id }) =>
+    `<Override PartName="/xl/worksheets/sheet${id}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("");
+  const sheetEntries = workbookSheets.map(({ id }) =>
+    `<Relationship Id="rId${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${id}.xml"/>`).join("");
+  const workbookSheetEntries = workbookSheets.map(({ id, name }) =>
+    `<sheet name="${escapeXml(name)}" sheetId="${id}" r:id="rId${id}"/>`).join("");
+  const worksheetFiles = Object.fromEntries(workbookSheets.map(({ id, rows }) => [
+    `xl/worksheets/sheet${id}.xml`,
+    worksheetXml(rows, id === 1 ? "1" : "2", columns),
+  ]));
   const files = {
     "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -240,8 +297,7 @@ export function createTuitionWorkbook({ paid, notPaid }) {
 <Default Extension="xml" ContentType="application/xml"/>
 <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
 <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
-<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+${sheetContentTypes}
 </Types>`,
     "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
@@ -250,13 +306,12 @@ export function createTuitionWorkbook({ paid, notPaid }) {
     "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <bookViews><workbookView/></bookViews>
-<sheets><sheet name="Paid in full" sheetId="1" r:id="rId1"/><sheet name="Not paid in full" sheetId="2" r:id="rId2"/></sheets>
+<sheets>${workbookSheetEntries}</sheets>
 <calcPr calcId="191029" fullCalcOnLoad="1" forceFullCalc="1"/>
 </workbook>`,
     "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+${sheetEntries}
 <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>`,
     "xl/styles.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -269,10 +324,39 @@ export function createTuitionWorkbook({ paid, notPaid }) {
 <cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`,
-    "xl/worksheets/sheet1.xml": worksheetXml(paid, "1", baseColumns),
-    "xl/worksheets/sheet2.xml": worksheetXml(notPaid, "2", baseColumns),
+    ...worksheetFiles,
   };
   return zipSync(Object.fromEntries(
     Object.entries(files).map(([path, content]) => [path, strToU8(content)]),
   ));
+}
+
+const categoryColumns = [
+  { header: "Student name", key: "Student name", width: 28 },
+  { header: "Class", key: "Class", width: 16 },
+  { header: "Parent email", key: "Parent email", width: 32 },
+  { header: "Payment records", key: "Payment records", width: 18 },
+  { header: "Items summary", key: "Items summary", width: 40 },
+  { header: "Latest payment", key: "Latest payment", width: 24 },
+  { header: "Exam number", key: "Exam number", width: 18 },
+];
+
+export function createTuitionWorkbook({ paid, notPaid }) {
+  return createWorkbook({
+    sheets: [
+      { name: "Paid in full", rows: paid },
+      { name: "Not paid in full", rows: notPaid },
+    ],
+    columns: baseColumns,
+  });
+}
+
+export function createLessonSocialWorkbook({ lesson, social }) {
+  return createWorkbook({
+    sheets: [
+      { name: "Lesson paid", rows: lesson },
+      { name: "Social paid", rows: social },
+    ],
+    columns: categoryColumns,
+  });
 }

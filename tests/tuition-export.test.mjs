@@ -3,6 +3,8 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import { strFromU8, unzipSync } from "fflate";
 import {
+  createLessonSocialExportSheets,
+  createLessonSocialWorkbook,
   createTuitionExportSheets,
   createTuitionWorkbook,
   getCategoryFeeAmounts,
@@ -34,6 +36,44 @@ test("outstanding payments count lesson and social fees but not tuition", () => 
     ["lesson", 10000],
     ["social", 8000],
   ]);
+});
+
+test("lesson and social paid exports group students by fee category and skip outstanding records", () => {
+  const sheets = createLessonSocialExportSheets([
+    {
+      studentName: "Ada Okafor",
+      class: "Basic 1",
+      parentEmail: "parent@example.com",
+      paymentType: "CARD",
+      itemsSummary: "Lesson fee, Social fee",
+      timestamp: "2026-11-20T10:00:00.000Z",
+    },
+    {
+      studentName: "Ada Okafor",
+      class: "Basic 1",
+      parentEmail: "parent@example.com",
+      paymentType: "CARD",
+      itemsSummary: "Social fee",
+      timestamp: "2026-11-21T10:00:00.000Z",
+    },
+    {
+      studentName: "Bola Bello",
+      class: "JSS 1",
+      paymentType: "OUTSTANDING",
+      itemsSummary: "Lesson fee",
+    },
+  ], classKeyForRecord, new Map([
+    ["ada okafor|basic1", "000201"],
+  ]));
+
+  assert.equal(sheets.lesson.length, 1);
+  assert.equal(sheets.lesson[0]["Student name"], "Ada Okafor");
+  assert.equal(sheets.lesson[0]["Payment records"], 1);
+  assert.equal(sheets.lesson[0]["Exam number"], "000201");
+  assert.equal(sheets.social.length, 1);
+  assert.equal(sheets.social[0]["Payment records"], 2);
+  assert.equal(sheets.social[0]["Latest payment"], "2026-11-21T10:00:00.000Z");
+  assert.equal(sheets.social[0]["Items summary"], "Lesson fee, Social fee; Social fee");
 });
 
 test("class sorting follows the session schedule and puts unknown classes last", () => {
@@ -188,4 +228,29 @@ test("workbook contains the two named worksheets and exported rows", async () =>
   assert.match(paidSheet, /<v>34450<\/v>/);
   assert.match(notPaidSheet, /<t xml:space="preserve">Student name<\/t>/);
   assert.match(notPaidSheet, /<c r="G2" s="3"><f>MAX\(E2-F2,0\)<\/f><v>26300<\/v><\/c>/);
+});
+
+test("lesson and social workbook separates category-specific paid student sheets", () => {
+  const buffer = createLessonSocialWorkbook({
+    lesson: [{
+      "Student name": "Ada Okafor",
+      Class: "Basic 1",
+      "Parent email": "parent@example.com",
+      "Payment records": 1,
+      "Items summary": "Lesson fee",
+      "Latest payment": "2026-11-20",
+      "Exam number": "000201",
+    }],
+    social: [],
+  });
+  const files = unzipSync(buffer);
+  const workbook = strFromU8(files["xl/workbook.xml"]);
+  const lessonSheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  const socialSheet = strFromU8(files["xl/worksheets/sheet2.xml"]);
+
+  assert.match(workbook, /name="Lesson paid"/);
+  assert.match(workbook, /name="Social paid"/);
+  assert.match(lessonSheet, /<t xml:space="preserve">Payment records<\/t>/);
+  assert.match(lessonSheet, /<t xml:space="preserve">000201<\/t>/);
+  assert.match(socialSheet, /<autoFilter ref="A1:G1"\/>/);
 });

@@ -117,14 +117,18 @@ determine tuition status. Students with no payment record at all are not
 available to the report and need a separate student roster to be listed.
 **Export Excel** downloads a workbook with separate “Paid in full” and “Not
 paid in full” sheets, including student, class, parent email, tuition paid,
-tuition due, and remaining balance. It combines all 153 supplied JSS and SS
-students with students in the loaded payment records, so previously recorded
-students outside the supplied roster remain included. Every row receives a
-unique numeric exam number in `000###` format (for example, `000201`). The last
-three digits are randomly assigned, checked for uniqueness, and saved so the
-number stays stable across exports. There are 999 possible suffixes. Existing
-alphanumeric IDs are replaced with numeric IDs on the next export. The export
-follows the current date range and active search and filters.
+tuition due, and remaining balance. **Export Lesson + Social** downloads a
+separate workbook with “Lesson paid” and “Social paid” sheets, listing students
+with non-outstanding payment records whose item summary includes that fee
+category. Both exports follow the selected date range and active search and
+class, student, and item-summary filters. The tuition workbook combines all
+158 supplied JSS and SS students with students in the loaded payment records,
+so previously recorded students outside the supplied roster remain included.
+Every row receives a unique numeric exam number in `000###` format (for example,
+`000201`). The last three digits are randomly assigned, checked for uniqueness,
+and saved so the number stays stable across exports. There are 999 possible
+suffixes. Existing alphanumeric IDs are replaced with numeric IDs on the next
+export.
 
 ## Deployment and security notes
 

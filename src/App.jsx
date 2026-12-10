@@ -18,10 +18,13 @@ import {
   createTuitionExportSheets,
   createTuitionWorkbook,
   getCategoryFeeAmounts,
+  getCategoryFeeItems,
   getTuitionPaymentAmount,
   legacyTuitionStudentKey,
   sortRecordsByClass,
   tuitionStudentKey,
+  createLessonSocialExportSheets,
+  createLessonSocialWorkbook,
 } from "./tuition-export.mjs";
 import { BsPersonFillAdd } from "react-icons/bs";
 import { TbPasswordUser } from "react-icons/tb";
@@ -743,6 +746,8 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [exportingTuition, setExportingTuition] = useState(false);
   const [tuitionExportError, setTuitionExportError] = useState("");
+  const [exportingLessonSocial, setExportingLessonSocial] = useState(false);
+  const [lessonSocialExportError, setLessonSocialExportError] = useState("");
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("Loading payment records.");
   const [error, setError] = useState("");
@@ -1057,6 +1062,72 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
     }
   }
 
+  async function exportLessonSocialWorkbook() {
+    setExportingLessonSocial(true);
+    setLessonSocialExportError("");
+    try {
+      const paidRecords = matchingRecords.filter((record) =>
+        !isOutstanding(record) &&
+        getCategoryFeeItems(record.itemsSummary).some(({ category: feeCategory }) =>
+          feeCategory === "lesson" || feeCategory === "social"));
+      if (!paidRecords.length) {
+        throw new Error("No Lesson or Social payment records match the current dates and filters.");
+      }
+
+      const studentKeys = new Set(paidRecords
+        .map((record) => tuitionStudentKey(record, categoryClassKey))
+        .filter(Boolean));
+      const legacyKeysByStudent = new Map();
+      records.forEach((record) => {
+        const key = tuitionStudentKey(record, categoryClassKey);
+        const legacyKey = legacyTuitionStudentKey(record, categoryClassKey);
+        if (!key || !legacyKey) return;
+        const legacyKeys = legacyKeysByStudent.get(key) || [];
+        if (!legacyKeys.includes(legacyKey)) legacyKeys.push(legacyKey);
+        legacyKeysByStudent.set(key, legacyKeys);
+      });
+
+      const examNumbers = new Map(rosterExamNumbers);
+      const studentsToResolve = [...studentKeys].map((studentKey) => ({
+        studentKey,
+        legacyStudentKeys: legacyKeysByStudent.get(studentKey) || [],
+      }));
+      for (let index = 0; index < studentsToResolve.length; index += 300) {
+        const { examNumbers: assigned } = await apiRequest("/api/tuition/exam-numbers", user, {
+          method: "POST",
+          body: JSON.stringify({ students: studentsToResolve.slice(index, index + 300) }),
+        });
+        Object.entries(assigned || {}).forEach(([key, number]) => examNumbers.set(key, number));
+      }
+      if ([...studentKeys].some((key) => !/^000\d{3}$/.test(examNumbers.get(key) || ""))) {
+        throw new Error("The server did not return valid exam numbers for every exported student.");
+      }
+
+      const sheets = createLessonSocialExportSheets(paidRecords, categoryClassKey, examNumbers);
+      if (sheets.lesson.length + sheets.social.length === 0) {
+        throw new Error("No Lesson or Social payment records match the current dates and filters.");
+      }
+      const workbook = createLessonSocialWorkbook(sheets);
+      const blob = new Blob([workbook], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const start = fromMonth || "all";
+      const end = toMonth || "all";
+      link.href = url;
+      link.download = `peacefield-lesson-social-paid-${start}-to-${end}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (exportError) {
+      setLessonSocialExportError(getErrorMessage(exportError, "Could not create the Lesson and Social workbook."));
+    } finally {
+      setExportingLessonSocial(false);
+    }
+  }
+
   const activeFilterCount = Object.values(appliedFilters).filter(Boolean).length;
 
   function handleTabKeyDown(event, currentIndex) {
@@ -1262,6 +1333,15 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
                 <FaFileExcel aria-hidden="true" />
                 {exportingTuition ? "Preparing workbook…" : "Export Excel"}
               </button>
+              <button
+                className="export-excel-button export-category-button"
+                type="button"
+                onClick={exportLessonSocialWorkbook}
+                disabled={loading || exportingLessonSocial}
+              >
+                <FaFileExcel aria-hidden="true" />
+                {exportingLessonSocial ? "Preparing workbook…" : "Export Lesson + Social"}
+              </button>
             </div>
           </div>
           {loading ? (
@@ -1276,6 +1356,7 @@ function Dashboard({ user, onSignOut, onAccessExpired }) {
             </div>
           )}
           {tuitionExportError && <p className="tuition-export-error" role="alert">{tuitionExportError}</p>}
+          {lessonSocialExportError && <p className="tuition-export-error" role="alert">{lessonSocialExportError}</p>}
           <p className="tuition-status-note"><span className="tuition-note-mark" aria-hidden="true">i</span><span><strong>How status is calculated</strong><small>Only “Tuition fee” payments count, up to the class fee.</small></span></p>
         </section>
         {isAdmin && <section className="category-totals" aria-label="Payment totals by category" aria-live="polite">
